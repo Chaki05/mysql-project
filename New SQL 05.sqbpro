@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="New SQL.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="1751"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="employees" custom_title="0" dock_id="1" table="4,9:mainemployees"/><dock_state state="000000ff00000000fd00000001000000020000043c000002b4fc0100000001fb000000160064006f0063006b00420072006f007700730065003101000000000000043c0000011800ffffff000002580000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings/></tab_browse><tab_sql><sql name="ALL *">--qustion1
+SELECT
+    CONCAT(field3, ' ', field2) AS FullName,
+    field7 AS HireDate
+FROM Employees
+WHERE field4 = 'Sales Representative'
+ORDER BY field7 ASC;
+
+--Question2
+
+SELECT
+    field1 AS ProductID,
+    field2 AS ProductName,
+    field7 AS UnitsInStock,
+    field9 AS ReorderLevel,
+    (field9 - field7) AS StockDeficit
+FROM Products
+WHERE field1 &lt;&gt; 'productid'
+  AND CAST(field7 AS INTEGER) &lt; CAST(field9 AS INTEGER)
+ORDER BY StockDeficit DESC;
+
+--Question3
+SELECT
+    field2 AS CompanyName,
+    field3 AS ContactName,
+    field4 AS ContactTitle,
+    field10 AS Phone,
+    field9 AS Country
+FROM Suppliers
+WHERE field1 &lt;&gt; 'supplierid'
+  AND field4 &lt;&gt; 'Marketing Manager';
+--question4
+SELECT
+    c.field1 AS CustomerID,
+    c.field2 AS CompanyName,
+    c.field3 AS ContactName
+FROM Customers c
+LEFT JOIN (
+    SELECT DISTINCT field2
+    FROM Orders
+    WHERE field3 = 4
+) o
+ON c.field1 = o.field2
+WHERE o.field2 IS NULL
+  AND c.field1 &lt;&gt; 'customerid';
+
+--Question5
+SELECT
+    field1 AS ProductID,
+    field2 AS ProductName,
+    field6 AS UnitPrice,
+    field4 AS CategoryID
+FROM Products
+WHERE field1 &lt;&gt; 'productid'
+  AND field2 LIKE '%Queso%';
+  
+--Question6
+SELECT
+    field1 AS OrderID,
+    field4 AS OrderDate,
+    field2 AS CustomerID,
+    field3 AS EmployeeID
+FROM Orders
+WHERE field6 &gt; field5
+  AND field8 &gt; 50
+  AND field14 = 'UK'
+  AND field3 IN (1, 2, 3)
+ORDER BY field4 DESC;
+
+--Question7
+SELECT 
+    field1 AS ProductID, 
+    field2 AS ProductName, 
+    field4 AS CategoryID, 
+    field6 AS UnitPrice,
+    CASE 
+        WHEN field6 &gt; 50 THEN 'Premium'
+        WHEN field6 BETWEEN 20 AND 50 THEN 'Standard'
+        ELSE 'Economy'
+    END AS PriceTier
+FROM 
+    Products
+ORDER BY 
+    CASE 
+        WHEN field6 &gt; 50 THEN 1
+        WHEN field6 BETWEEN 20 AND 50 THEN 2
+        ELSE 3
+    END ASC,
+    field6 DESC;
+	
+--Question8	
+SELECT 
+    * FROM 
+    Products
+WHERE 
+    field3 IN (
+        SELECT 
+            field1 
+        FROM 
+            Suppliers 
+        WHERE 
+           field6 = 'Manchester'
+    );
+--Question9
+SELECT DISTINCT
+    s.field1 AS supplierid, 
+    s.field2 AS companyname, 
+    p.field4 AS categoryid
+FROM 
+    Suppliers s
+JOIN 
+    Products p ON s.field1 = p.field3
+ORDER BY 
+    s.field1 ASC, 
+    p.field4 ASC;	
+--Question10	
+SELECT 
+    field1 AS OrderID, 
+    field2 AS CustomerID, 
+    field3 AS EmployeeID, 
+    field4 AS OrderDate, 
+    field5 AS RequiredDate, 
+    field6 AS ShippedDate, 
+    field7 AS ShipVia, 
+    field8 AS Freight, 
+    field9 AS ShipName, 
+    field10 AS ShipAddress, 
+    field11 AS ShipCity, 
+    field12 AS ShipRegion, 
+    field13 AS ShipPostalCode, 
+    field14 AS ShipCountry
+FROM 
+    Orders
+WHERE 
+    field14 IN ('USA', 'UK')
+    AND field4 BETWEEN '1996-11-01' AND '1996-12-01'
+ORDER BY 
+    field4 ASC;
+--Question11
+SELECT 
+    c.field1 AS CustomerID, 
+    c.field2 AS CompanyName, 
+    ROUND(SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS TotalRevenue
+FROM 
+    Customers c
+JOIN 
+    Orders o ON c.field1 = o.field2
+JOIN 
+    orders_details od ON o.field1 = od.field1
+GROUP BY 
+    c.field1, 
+    c.field2
+ORDER BY 
+    TotalRevenue DESC
+LIMIT 5;
+--Question12	
+SELECT 
+    e.field1 AS EmployeeID,
+    CONCAT(e.field3, ' ', e.field2) AS FullName,
+    COUNT(o.field1) AS TotalOrders,
+    ROUND(SUM(o.field8), 2) AS TotalFreight,
+    DENSE_RANK() OVER (ORDER BY COUNT(o.field1) DESC) AS SalesRank
+FROM 
+    Employees e
+JOIN 
+    Orders o ON e.field1 = o.field3
+GROUP BY 
+    e.field1,
+    e.field2,
+    e.field3
+ORDER BY 
+    SalesRank ASC;
+
+--Question13
+SELECT 
+    strftime('%Y', field4) AS OrderYear,
+    strftime('%m', field4) AS OrderMonth,
+    COUNT(field1) AS OrderCount,
+    ROUND(SUM(field8), 2) AS TotalFreight,
+    COUNT(field1) - LAG(COUNT(field1), 1) OVER (
+        ORDER BY strftime('%Y', field4), strftime('%m', field4)
+    ) AS MoM_Change
+FROM 
+    orders
+GROUP BY 
+    strftime('%Y', field4),
+    strftime('%m', field4)
+ORDER BY 
+    OrderYear ASC,
+    OrderMonth ASC;
+----Question14	
+SELECT 
+    p.field1 AS ProductID,
+    p.field2 AS ProductName,
+    SUM(od.field4) AS TotalUnitsSold,
+    AVG(od.field5) AS AvgDiscount,
+    ROUND(SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS RevenueWithDiscount,
+    ROUND(SUM(od.field4 * od.field3), 2) AS RevenueWithoutDiscount,
+    ROUND(SUM(od.field4 * od.field3) - SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS RevenueLeakage
+FROM 
+    products p
+JOIN 
+    orders_details od ON p.field1 = od.field2
+GROUP BY 
+    p.field1,
+    p.field2
+HAVING 
+    AVG(od.field5) &gt; 0
+ORDER BY 
+    RevenueLeakage DESC
+LIMIT 10;
+
+-- Question 15
+SELECT 
+    o.field14 AS ShipCountry,
+    COUNT(DISTINCT o.field1) AS TotalOrders,
+    ROUND(SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS TotalRevenue,
+    ROUND(AVG(o.field8), 2) AS AvgFreight,
+    COUNT(DISTINCT o.field2) AS UniqueCustomers,
+    ROUND(AVG(julianday(o.field6) - julianday(o.field4)), 1) AS AvgDaysToShip
+FROM 
+    orders o
+JOIN 
+    orders_details od ON o.field1 = od.field1
+GROUP BY 
+    o.field14
+HAVING 
+    COUNT(DISTINCT o.field1) &gt;= 3
+ORDER BY 
+    TotalRevenue DESC;
+</sql><sql name="Q1*">--qustion1
+SELECT
+    CONCAT(field3, ' ', field2) AS FullName,
+    field7 AS HireDate
+FROM Employees
+WHERE field4 = 'Sales Representative'
+ORDER BY field7 ASC;
+</sql><sql name="Q2*">
+--Question2
+
+SELECT
+    field1 AS ProductID,
+    field2 AS ProductName,
+    field7 AS UnitsInStock,
+    field9 AS ReorderLevel,
+    (field9 - field7) AS StockDeficit
+FROM Products
+WHERE field1 &lt;&gt; 'productid'
+  AND CAST(field7 AS INTEGER) &lt; CAST(field9 AS INTEGER)
+ORDER BY StockDeficit DESC;
+
+</sql><sql name="Q3*">--Question3
+SELECT
+    field2 AS CompanyName,
+    field3 AS ContactName,
+    field4 AS ContactTitle,
+    field10 AS Phone,
+    field9 AS Country
+FROM Suppliers
+WHERE field1 &lt;&gt; 'supplierid'
+  AND field4 &lt;&gt; 'Marketing Manager';
+</sql><sql name="Q4*">--question4
+SELECT
+    c.field1 AS CustomerID,
+    c.field2 AS CompanyName,
+    c.field3 AS ContactName
+FROM Customers c
+LEFT JOIN (
+    SELECT DISTINCT field2
+    FROM Orders
+    WHERE field3 = 4
+) o
+ON c.field1 = o.field2
+WHERE o.field2 IS NULL
+  AND c.field1 &lt;&gt; 'customerid';
+</sql><sql name="Q5*">--question 5
+SELECT
+    field1 AS ProductID,
+    field2 AS ProductName,
+    field6 AS UnitPrice,
+    field4 AS CategoryID
+FROM Products
+WHERE field1 &lt;&gt; 'productid'
+  AND field2 LIKE '%Queso%';
+</sql><sql name="Q6*">--Question6
+SELECT
+    field1 AS OrderID,
+    field4 AS OrderDate,
+    field2 AS CustomerID,
+    field3 AS EmployeeID
+FROM Orders
+WHERE field6 &gt; field5
+  AND field8 &gt; 50
+  AND field14 = 'UK'
+  AND field3 IN (1, 2, 3)
+ORDER BY field4 DESC;
+</sql><sql name="Q7*">--Question7
+SELECT 
+    field1 AS ProductID, 
+    field2 AS ProductName, 
+    field4 AS CategoryID, 
+    field6 AS UnitPrice,
+    CASE 
+        WHEN field6 &gt; 50 THEN 'Premium'
+        WHEN field6 BETWEEN 20 AND 50 THEN 'Standard'
+        ELSE 'Economy'
+    END AS PriceTier
+FROM 
+    Products
+ORDER BY 
+    CASE 
+        WHEN field6 &gt; 50 THEN 1
+        WHEN field6 BETWEEN 20 AND 50 THEN 2
+        ELSE 3
+    END ASC,
+    field6 DESC;
+</sql><sql name="Q8*">--Question8	
+SELECT 
+    * FROM 
+    Products
+WHERE 
+    field3 IN (
+        SELECT 
+            field1 
+        FROM 
+            Suppliers 
+        WHERE 
+           field6 = 'Manchester'
+    );
+</sql><sql name="Q9*">--Question9
+SELECT DISTINCT
+    s.field1 AS supplierid, 
+    s.field2 AS companyname, 
+    p.field4 AS categoryid
+FROM 
+    Suppliers s
+JOIN 
+    Products p ON s.field1 = p.field3
+ORDER BY 
+    s.field1 ASC, 
+    p.field4 ASC;
+</sql><sql name="Q10*">--Question10	
+SELECT 
+    field1 AS OrderID, 
+    field2 AS CustomerID, 
+    field3 AS EmployeeID, 
+    field4 AS OrderDate, 
+    field5 AS RequiredDate, 
+    field6 AS ShippedDate, 
+    field7 AS ShipVia, 
+    field8 AS Freight, 
+    field9 AS ShipName, 
+    field10 AS ShipAddress, 
+    field11 AS ShipCity, 
+    field12 AS ShipRegion, 
+    field13 AS ShipPostalCode, 
+    field14 AS ShipCountry
+FROM 
+    Orders
+WHERE 
+    field14 IN ('USA', 'UK')
+    AND field4 BETWEEN '1996-11-01' AND '1996-12-01'
+ORDER BY 
+    field4 ASC;
+</sql><sql name="Q11*">SELECT 
+    c.field1 AS CustomerID, 
+    c.field2 AS CompanyName, 
+    ROUND(SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS TotalRevenue
+FROM 
+    Customers c
+JOIN 
+    Orders o ON c.field1 = o.field2
+JOIN 
+    orders_details od ON o.field1 = od.field1
+GROUP BY 
+    c.field1, 
+    c.field2
+ORDER BY 
+    TotalRevenue DESC
+LIMIT 5;
+</sql><sql name="Q12*">--Question12	
+SELECT 
+    e.field1 AS EmployeeID,
+    CONCAT(e.field3, ' ', e.field2) AS FullName,
+    COUNT(o.field1) AS TotalOrders,
+    ROUND(SUM(o.field8), 2) AS TotalFreight,
+    DENSE_RANK() OVER (ORDER BY COUNT(o.field1) DESC) AS SalesRank
+FROM 
+    Employees e
+JOIN 
+    Orders o ON e.field1 = o.field3
+GROUP BY 
+    e.field1,
+    e.field2,
+    e.field3
+ORDER BY 
+    SalesRank ASC;
+</sql><sql name="Q13*">--Question13
+SELECT 
+    strftime('%Y', field4) AS OrderYear,
+    strftime('%m', field4) AS OrderMonth,
+    COUNT(field1) AS OrderCount,
+    ROUND(SUM(field8), 2) AS TotalFreight,
+    COUNT(field1) - LAG(COUNT(field1), 1) OVER (
+        ORDER BY strftime('%Y', field4), strftime('%m', field4)
+    ) AS MoM_Change
+FROM 
+    orders
+GROUP BY 
+    strftime('%Y', field4),
+    strftime('%m', field4)
+ORDER BY 
+    OrderYear ASC,
+    OrderMonth ASC;
+</sql><sql name="Q14*">----Question14	
+SELECT 
+    p.field1 AS ProductID,
+    p.field2 AS ProductName,
+    SUM(od.field4) AS TotalUnitsSold,
+    AVG(od.field5) AS AvgDiscount,
+    ROUND(SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS RevenueWithDiscount,
+    ROUND(SUM(od.field4 * od.field3), 2) AS RevenueWithoutDiscount,
+    ROUND(SUM(od.field4 * od.field3) - SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS RevenueLeakage
+FROM 
+    products p
+JOIN 
+    orders_details od ON p.field1 = od.field2
+GROUP BY 
+    p.field1,
+    p.field2
+HAVING 
+    AVG(od.field5) &gt; 0
+ORDER BY 
+    RevenueLeakage DESC
+LIMIT 10;
+</sql><sql name="Q15*">-- Question 15
+SELECT 
+    o.field14 AS ShipCountry,
+    COUNT(DISTINCT o.field1) AS TotalOrders,
+    ROUND(SUM(od.field4 * od.field3 * (1 - od.field5)), 2) AS TotalRevenue,
+    ROUND(AVG(o.field8), 2) AS AvgFreight,
+    COUNT(DISTINCT o.field2) AS UniqueCustomers,
+    ROUND(AVG(julianday(o.field6) - julianday(o.field4)), 1) AS AvgDaysToShip
+FROM 
+    orders o
+JOIN 
+    orders_details od ON o.field1 = od.field1
+GROUP BY 
+    o.field14
+HAVING 
+    COUNT(DISTINCT o.field1) &gt;= 3
+ORDER BY 
+    TotalRevenue DESC;
+
+
+</sql><current_tab id="0"/></tab_sql></sqlb_project>
